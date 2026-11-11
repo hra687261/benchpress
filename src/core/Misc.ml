@@ -86,7 +86,7 @@ let str_replace l (s : string) : string =
     (fun k ->
       match List.assoc k l with
       | v -> v
-      | exception Not_found -> "$" ^ k)
+      | exception Not_found -> "${" ^ k ^ "}")
     s;
   Buffer.contents buf
 
