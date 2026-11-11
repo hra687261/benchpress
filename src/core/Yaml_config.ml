@@ -609,7 +609,7 @@ let decode ~previous (value : Config_value.value) (cur_dir : string) :
                   rp.rp_name base_name)
           in
           let p = resolve_prover rp ~base ~cur_dir in
-          Hashtbl.add tbl rp.rp_name p)
+          Hashtbl.replace tbl rp.rp_name p)
         raw_provers;
       Hashtbl.to_seq_values tbl |> List.of_seq
     in
