@@ -41,6 +41,7 @@ let db_prepare (db : Db.t) : unit =
         rtime float,
         utime float,
         stime float,
+        maxrss int,
         unique (prover, file) on conflict fail
       );
 
@@ -65,17 +66,32 @@ let db_prepare (db : Db.t) : unit =
 let to_db_prover_result (db : Db.t) (self : (Prover.name, _) Run_result.t) : _ =
   Db.exec_no_cursor db
     {|insert into prover_res
-    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+      (prover, file, res, file_expect, timeout, errcode, stdout, stderr,
+       rtime, utime, stime, maxrss)
+    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     |}
     ~ty:
       Db.Ty.
-        [ text; text; text; text; int; int; blob; blob; float; float; float ]
+        [
+          text;
+          text;
+          text;
+          text;
+          int;
+          int;
+          blob;
+          blob;
+          float;
+          float;
+          float;
+          nullable int;
+        ]
     self.program self.problem.Problem.name
     (self.res |> Res.to_string)
     (self.problem.Problem.expected |> Res.to_string)
     (self.timeout |> Limit.Time.as_int Seconds)
     self.raw.errcode self.raw.stdout self.raw.stderr self.raw.rtime
-    self.raw.utime self.raw.stime
+    self.raw.utime self.raw.stime self.raw.maxrss
   |> Misc.unwrap_db (fun () -> "run-event.to-db-prover-result")
 
 let to_db_check_result (db : Db.t) (self : _ Run_result.t) : _ =
@@ -118,7 +134,7 @@ let of_db_provers_map db ~f : _ list =
             let timeout = Limit.Time.mk ~s:timeout () in
             let p =
               Run_result.make pname pb ~timeout ~res:(Res.of_string ~tags res)
-                { errcode; stderr; stdout; rtime; utime; stime }
+                { errcode; stderr; stdout; rtime; utime; stime; maxrss = None }
             in
             f p ))
     ~f:Db.Cursor.to_list_rev
@@ -145,7 +161,15 @@ let of_db_checker_map' db ~f : _ list =
               Run_result.make (prover, checker) pb
                 ~timeout:Limit.(Time.mk ~s:0 ())
                 ~res
-                { errcode = 0; stderr; stdout; rtime; utime = 0.; stime = 0. }
+                {
+                  errcode = 0;
+                  stderr;
+                  stdout;
+                  rtime;
+                  utime = 0.;
+                  stime = 0.;
+                  maxrss = None;
+                }
             in
             f p ))
     ~f:Db.Cursor.to_list_rev

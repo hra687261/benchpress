@@ -168,7 +168,15 @@ let get_res db prover file : _ * proof_check_res option =
     let timeout = Limit.Time.mk ~s:timeout () in
     Run_result.make prover ~timeout ~res
       { Problem.name = file; expected }
-      { Run_proc_result.errcode; stdout; stderr; rtime; utime; stime }
+      {
+        Run_proc_result.errcode;
+        stdout;
+        stderr;
+        rtime;
+        utime;
+        stime;
+        maxrss = None;
+      }
   in
   let proof_check_res = get_proof_check db prover file in
   Logs.info (fun k -> k "try to get prover");
